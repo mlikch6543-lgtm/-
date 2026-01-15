@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Secure Symbols</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --bg:#0f172a;--card:#020617;--text:#fff;--muted:#94a3b8;--main:#38bdf8;--input:#1e293b;
+}
+.light{
+  --bg:#f8fafc;--card:#ffffff;--text:#020617;--muted:#475569;--main:#0369a1;--input:#e5e7eb;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui;background:var(--bg);color:var(--text)}
+.container{max-width:520px;margin:16px auto;background:var(--card);padding:16px;border-radius:14px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:20px;color:var(--main)}
+button{border:none;border-radius:8px;padding:8px 12px;cursor:pointer}
+textarea,input{width:100%;background:var(--input);color:var(--text);border:none;border-radius:10px;padding:10px;font-size:16px;margin-top:6px}
+.result{background:var(--bg);padding:10px;border-radius:10px;margin-top:6px;min-height:40px;word-break:break-all}
+.row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.counter{font-size:12px;color:var(--muted)}
+footer{text-align:center;margin-top:14px;font-size:13px;color:var(--muted)}
+hr{border-color:#cbd5f5;margin:14px 0}
+
+/* القفل */
+#lock{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9}
+.lockBox{background:var(--card);padding:18px;border-radius:14px;width:90%;max-width:300px;text-align:center}
+</style>
+</head>
+
+<body>
+
+<div id="lock">
+  <div class="lockBox">
+    <h3>🔒 التطبيق مقفول</h3>
+    <button onclick="unlockBio()">فتح بالبصمة</button>
+    <input id="pinInput" type="password" placeholder="PIN">
+    <button onclick="unlockPIN()">فتح بالـ PIN</button>
+    <p id="lockMsg" class="counter"></p>
+  </div>
+</div>
+
+<div class="container">
+<header>
+  <h1>🔐 Secure Symbols</h1>
+  <div>
+    <button onclick="toggleTheme()">🌓</button>
+    <button onclick="toggleLock()" id="lockBtn">🔓</button>
+  </div>
+</header>
+
+<textarea id="plain" rows="3" placeholder="✉️ اكتب الرسالة" oninput="encrypt()"></textarea>
+<div class="counter" id="c1">0 حرف</div>
+<div class="result" id="encrypted"></div>
+
+<div class="row">
+  <button onclick="copyText(encrypted)">📋 نسخ</button>
+  <button onclick="shareWhats()">📤 واتساب</button>
+</div>
+
+<hr>
+
+<textarea id="cipher" rows="3" placeholder="🔣 ضع الرموز هنا" oninput="decrypt()"></textarea>
+<div class="counter" id="c2">0 رمز</div>
+<div class="result" id="decrypted"></div>
+
+<footer>إعداد : <strong>جرجس رضا</strong></footer>
+</div>
+
+<script>
+// ===== الوضع =====
+function toggleTheme(){document.body.classList.toggle("light")}
+
+// ===== Base64 ↔ رموز =====
+const B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+const SYMBOLS=[..."一丁丂七万丈三上下不与丐丑专且世业东丝丢两严並个中丰串临丸丹为主丽举乃久义之乌乍乎乏乐乔乘乙九乞也习乡书乱乾了予争事二于亏云互五井亚亡交亦产京亮亲人亿什仁仆今介仍从仔他付代令以仰仲件价任企伊伍伏休众优会伞伟传伤伦伴伸似但位低住作你佣例供依侧侵便促俊俗保信修俱倍倒假偏做停健偶偷偿像僧元兄光克免党入全八公六兰共关兴兵其具典养内册写军农冬冰冲冷冻准减几凡凤凶出刀分切列刚创判利别制刻前剥剩副割力办功加务动助努劫励劳勇勤包匆北区十千午半协单卖南占卡却卷厂厅历压厚原去县参又及友双反发取受变口古句只叫召可台史右号司吃各合吉同名后向吗君吞否吧含听吴吸吹吾呀呈告员呢周味命和咕咖咚咦咬咱咳品哈响哪哭哲唉啊善嗓嗜嘉嘴嘿噢"];
+
+// تشفير
+function encrypt(){
+  const t=plain.value;
+  c1.innerText=t.length+" حرف";
+  if(!t){encrypted.innerText="";return;}
+  let b64=btoa(unescape(encodeURIComponent(t)));
+  encrypted.innerText=[...b64].map(c=>SYMBOLS[B64.indexOf(c)]).join("");
+}
+
+// فك
+function decrypt(){
+  const t=cipher.value;
+  c2.innerText=t.length+" رمز";
+  if(!t){decrypted.innerText="";return;}
+  let b64=[...t].map(s=>B64[SYMBOLS.indexOf(s)]).join("");
+  try{
+    decrypted.innerText=decodeURIComponent(escape(atob(b64)));
+  }catch{
+    decrypted.innerText="❌ رموز غير صالحة";
+  }
+}
+
+// أدوات
+function copyText(el){navigator.clipboard.writeText(el.innerText||"")}
+function shareWhats(){window.open("https://wa.me/?text="+encodeURIComponent(encrypted.innerText||""))}
+
+// ===== القفل =====
+const LOCK="lock_on", PIN="lock_pin";
+function toggleLock(){
+  if(localStorage.getItem(LOCK)){
+    localStorage.removeItem(LOCK);lockBtn.textContent="🔓";
+  }else{
+    let p=prompt("عيّن PIN:");
+    if(p){localStorage.setItem(PIN,btoa(p));localStorage.setItem(LOCK,"1");lockBtn.textContent="🔒";lock.style.display="flex";}
+  }
+}
+async function unlockBio(){
+  try{
+    await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),userVerification:"required"}});
+    lock.style.display="none";
+  }catch{lockMsg.textContent="فشل التحقق بالبصمة";}
+}
+function unlockPIN(){
+  if(btoa(pinInput.value)===localStorage.getItem(PIN))lock.style.display="none";
+  else lockMsg.textContent="PIN خطأ";
+}
+if(localStorage.getItem(LOCK)){lock.style.display="flex";lockBtn.textContent="🔒";}
+</script>
+</body>
+</html>
